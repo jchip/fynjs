@@ -5,7 +5,7 @@ import Path from "path";
 import Zlib from "zlib";
 import { verify } from "run-verify";
 import { packumentHeaders, fetchPackument, authCacheKey } from "../../../lib/util/registry-get";
-import { readTrimmedPackument } from "../../../lib/util/trimmed-packument";
+import { parseTrimmed, readTrimmedPackument } from "../../../lib/util/trimmed-packument";
 
 const CORGI = "application/vnd.npm.install-v1+json";
 
@@ -117,7 +117,7 @@ describe("registry-get", function () {
       res.buffer = () => Promise.resolve(Zlib.gzipSync(JSON.stringify(abbreviated())));
       return verify()
         .step(() => fetchPackument({ url: "http://r/mod-a", file, opts: {} }, getWith(res)))
-        .step((r) => expect(JSON.parse((r as any).json).name).toBe("mod-a"));
+        .step((r) => expect(parseTrimmed((r as any).json)!.packument.name).toBe("mod-a"));
     });
 
     it("returns 304 and sends the validators", () => {

@@ -8,6 +8,10 @@
  * fyn fetches packuments itself, without make-fetch-happen's cache, so the trimmed file is the
  * only copy kept. It holds the response's etag and last-modified for revalidation. Its mtime is
  * the packument's refresh time. Full copies older fyn versions left in cacache are still read.
+ *
+ * The file is JSON Lines: the first line has everything but `versions`, then each version is a
+ * `["<version>", {...}]` line. A resolve reads only a few versions of each packument, so a version's
+ * line is parsed on its first read, and the rest never become objects.
  */
 
 import Fs from "fs";
@@ -15,8 +19,8 @@ import Path from "path";
 import crypto from "crypto";
 import Zlib from "zlib";
 
-/** Bump when the kept fields change, so files from older versions are rebuilt. */
-export const TRIMMED_FORMAT = 2;
+/** Bump when the kept fields or the layout change, so files from older versions are rebuilt. */
+export const TRIMMED_FORMAT = 3;
 
 /**
  * The version fields fyn reads from a registry packument. Code that starts reading another
@@ -108,14 +112,42 @@ export async function readTrimmedPackument(
 
 /** Parse a trimmed copy's JSON into the packument and its validators. Undefined for another format. */
 export function parseTrimmed(json: string): ({ packument: Obj } & PackumentValidators) | undefined {
-  const packument = JSON.parse(json);
+  let at = json.indexOf("\n");
+  const packument = JSON.parse(at < 0 ? json : json.slice(0, at));
   if (packument.$format !== TRIMMED_FORMAT) return undefined;
+  const versions: Obj = {};
+  while (at >= 0) {
+    const next = json.indexOf("\n", at + 1);
+    const line = json.slice(at + 1, next < 0 ? undefined : next);
+    // a line is ["<version>",{...}]. A version with no escapes is read without parsing the line,
+    // and any other line gets a full parse.
+    const end = line.indexOf('",', 2);
+    const version = line.slice(2, end);
+    if (end > 0 && line.startsWith('["') && !version.includes("\\")) {
+      versions[version] = line;
+    } else if (line) {
+      const [parsed, meta] = JSON.parse(line);
+      versions[parsed] = meta;
+    }
+    at = next;
+  }
+  packument.versions = lazyVersions(versions);
   const { $etag: etag, $lastModified: lastModified, $corgi: corgi } = packument;
   delete packument.$format;
   delete packument.$etag;
   delete packument.$lastModified;
   delete packument.$corgi;
   return { packument, etag, lastModified, corgi };
+}
+
+/** Versions held as their unparsed lines, each parsed and kept on its first read */
+function lazyVersions(texts: Obj): Obj {
+  return new Proxy(texts, {
+    get(target, key) {
+      const value = Reflect.get(target, key);
+      return typeof value === "string" ? (target[key as string] = JSON.parse(value)[1]) : value;
+    }
+  });
 }
 
 /** Mark a trimmed packument as refreshed now, after the registry said it hasn't changed */
@@ -145,13 +177,15 @@ export async function writeTrimmedPackument(
   await writeTrimmed(file, json, refreshTime);
 }
 
-function trimmedJson(trimmed: Obj, validators?: PackumentValidators): string {
-  return JSON.stringify({
-    ...trimmed,
+function trimmedJson({ versions, ...head }: Obj, validators?: PackumentValidators): string {
+  let text = JSON.stringify({
+    ...head,
     $etag: validators?.etag,
     $lastModified: validators?.lastModified,
     $corgi: validators?.corgi || undefined
   });
+  for (const version in versions) text += `\n${JSON.stringify([version, versions[version]])}`;
+  return text;
 }
 
 async function writeTrimmed(file: string, data: string, refreshTime?: number): Promise<void> {

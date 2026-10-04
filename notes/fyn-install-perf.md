@@ -248,6 +248,7 @@ Abbreviated packuments and the changes after them cut another 0.7-1.0s off clean
 | Removing both `ensureProperPkgDir` checks | Under 0.1s | They aren't duplicates, so they stay |
 | Async `mkdirp` for package dirs | No gain | Moved mkdir work into the thread pool, where it competes with clones |
 | Code splitting the bundle | Not shipped | Breaks the `__filename` banner. The compile cache covers most of the parse cost |
+| Parse packument versions on first read: a JSON Lines trimmed file (format 3) and a `Proxy` on `versions` | `parseTrimmed` 334 ms → 152 ms. Linux cache 2.48s → 2.42s, clean 7.02s → 6.98s (noise) | Parked on `perf/lazy-packument-versions`. Too small to justify a new cache format |
 | V8 startup snapshot | 125 ms → 90 ms, only with `--snapshot-blob` | Parked, see [fyn-v8-startup-snapshot.md](fyn-v8-startup-snapshot.md) |
 
 ## Still open

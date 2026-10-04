@@ -105,9 +105,30 @@ describe("trimmed-packument", function () {
       .step(() => Fs.writeFileSync(file, "{ not json"))
       .step(() => readTrimmedPackument(file))
       .step(read => expect(read).toBe(undefined))
+      .step(() => Fs.writeFileSync(file, `${JSON.stringify({ $format: TRIMMED_FORMAT })}\nnot a line`))
+      .step(() => readTrimmedPackument(file))
+      .step(read => expect(read).toBe(undefined))
       .step(() => Fs.writeFileSync(file, JSON.stringify({ $format: TRIMMED_FORMAT + 1, versions: {} })))
       .step(() => readTrimmedPackument(file))
       .step(read => expect(read).toBe(undefined));
+  });
+
+  it("parses each version on its first read and keeps it", () => {
+    const file = trimmedPackumentFile(dir, "http://r/mod-a");
+    const odd = 'odd",\\\n';
+    const withOdd = { ...packument, versions: { ...packument.versions, [odd]: { deprecated: "x" } } };
+    return verify()
+      .step(() => writeTrimmedPackument(file, withOdd))
+      .step(() => readTrimmedPackument(file))
+      .step(read => {
+        const { versions } = read.packument;
+        expect(Object.keys(versions)).toEqual(Object.keys(withOdd.versions));
+        expect(versions[odd].deprecated).toBe("x");
+        expect(Object.prototype.hasOwnProperty.call(versions, "1.1.0")).toBe(true);
+        expect(versions["1.1.0"]).toBe(versions["1.1.0"]);
+        versions["1.1.0"].added = true;
+        expect(versions["1.1.0"].added).toBe(true);
+      });
   });
 
   it("decodes a gzip, brotli, or plain response, then writes it trimmed with its validators", () => {
