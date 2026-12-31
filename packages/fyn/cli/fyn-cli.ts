@@ -30,6 +30,8 @@ import { cleanErrorStack } from "@jchip/error";
 import { setupNodeGypEnv } from "../lib/util/setup-node-gyp";
 import { findFynCli } from "../lib/lifecycle-scripts";
 import { clean } from "../lib/prod-prune";
+import FynGlobal from "../lib/fyn-global";
+import { formatBytes, pruneCache } from "../lib/prune-cache";
 import { FV_DIR, FYN_INSTALL_CONFIG_FILE } from "../lib/constants";
 import * as hardLinkDir from "../lib/util/hard-link-dir";
 import xsh from "xsh";
@@ -135,6 +137,11 @@ interface AuditArgv {
     auditLevel?: string;
     cache?: boolean;
   };
+}
+
+/** prune-cache command arguments */
+interface PruneCacheArgv {
+  opts: { olderThan?: string; dryRun?: boolean };
 }
 
 /** prod-prune command arguments */
@@ -900,6 +907,33 @@ class FynCli {
       }
     } catch (err) {
       logger.error((err as Error).message);
+      fyntil.exit(1);
+    }
+  }
+
+  /** Remove entries not used recently from the caches under fynDir and the fynpo store */
+  async pruneCache({ opts }: PruneCacheArgv): Promise<void> {
+    try {
+      const days = /^(\d+)d?$/.exec(String(opts.olderThan ?? "30d"))?.[1];
+      if (days === undefined) {
+        throw new Error(`--older-than must be a number of days, such as 30d, not '${opts.olderThan}'`);
+      }
+      const results = await pruneCache({
+        fynDir: this.fyn.fynDir,
+        globalRoot: new FynGlobal().globalRoot,
+        fynpoStoreDir: this.fyn.isFynpo ? await this.fyn.getFynpoCentralDir() : undefined,
+        olderThanDays: Number(days),
+        dryRun: opts.dryRun
+      });
+      const verb = opts.dryRun ? "would remove" : "removed";
+      let total = 0;
+      for (const { name, dir, kept, removed, removedBytes } of results) {
+        total += removedBytes;
+        logger.info(`${name}: ${verb} ${removed}, ${formatBytes(removedBytes)}, kept ${kept} - ${dir}`);
+      }
+      logger.info(`${verb} up to ${formatBytes(total)}. Space still shared with a node_modules isn't freed.`);
+    } catch (err) {
+      logger.error(`prune-cache failed: ${(err as Error).message}`);
       fyntil.exit(1);
     }
   }

@@ -784,7 +784,7 @@ class NpmMigrator {
 4. **No Counter File**: Next ID determined by reading directory and finding max + 1
 5. **Bin Conflicts**: First-install-wins (following npm behavior)
 6. **Update Strategy**: Manual only via `fyn global update` command
-7. **Isolated Central Store**: Global packages use `~/.fyn/global/store/` separate from fyn's local project central store
+7. **Shared Central Store**: Global packages use the same store as projects, `~/.fyn/_central-storage`. They first had their own, which stored packages twice for no benefit
 8. **CLI Pattern**: Follow yarn's subcommand pattern (`fyn global add`) instead of npm's flag pattern (`npm install -g`)
 9. **Fail Fast**: Multiple package installs fail immediately on first error (no partial installs)
 10. **Composition Not Inheritance**: FynGlobal uses composition pattern, not extending Fyn class

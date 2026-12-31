@@ -23,6 +23,7 @@ import { getFsWorkerPool } from "./util/fs-worker-pool";
 import type { TarSource } from "./util/fs-worker";
 import { STALE_MS, uniqueSuffix, shasumScan } from "./util/store-entry";
 import { NO_LINK_CODES, type PlacedPkgJson } from "./util/place-files";
+import { touchEntry } from "./prune-cache";
 
 const { missPipe } = fyntil;
 
@@ -190,6 +191,7 @@ class FynCentral {
       // an entry whose tree.json can't be read is left from a broken write, so it doesn't exist
       if (stat.isDirectory()) {
         await this.readInfoTree(info);
+        await touchEntry(info.contentPath, stat.mtimeMs);
         if (!noSet) {
           this._map.set(integrity, info);
         }

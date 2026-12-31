@@ -45,6 +45,7 @@ Aliases are in parentheses. Command options are listed with each command. Global
 | `init` | Create a `package.json`. |
 | `install-scripts` | Review and record install script approvals. |
 | `prod-prune` | Remove non-runtime files from a production `node_modules`. |
+| `prune-cache` | Remove packages not used recently from fyn's caches. |
 | `sync-local` (`sl`) | Re-link files of local packages. |
 | `global` | Install and manage global packages. |
 
@@ -289,6 +290,30 @@ Rules:
 - Files larger than 100 kB are always listed. Size never decides what is removed.
 - Exit 1 when a budget is exceeded or any error occurs.
 
+### `prune-cache`
+
+```
+fyn prune-cache [--older-than <days>] [--dry-run]
+```
+
+| Option | Type | Default | Behavior |
+| --- | --- | --- | --- |
+| `--older-than <days>` | string | `30d` | Remove entries not used for this many days. `30` and `30d` are the same. Anything else exits 1. |
+| `--dry-run` | boolean | false | Report what would be removed, and remove nothing. |
+
+| Cache | Removed when |
+| --- | --- |
+| `<fynDir>/_central-storage` | Not used within `--older-than`, and no global package's lockfile lists it. |
+| The fynpo store, when run in a fynpo monorepo: `centralDir` from the fynpo config, else `.fynpo/_store` | Not used within `--older-than`. |
+| `<fynDir>/_cacache` and `<fynDir>/audit` | Not used or refreshed within `--older-than`. |
+| `<fynDir>/_cacache/fyn-packuments` | Not refreshed within `--older-than`. |
+
+- An install records use by setting the mtime of the store entry's dir, or of the cached tarball. It does so at most every 12 hours. An install that finds nothing changed records nothing.
+- Entries from fyn versions that didn't record use count as last used when they were stored.
+- Removing an entry never breaks a `node_modules`. Hardlinks and clones keep their data. A later install downloads the package again.
+- Reported sizes are upper limits. Files hardlinked from a `node_modules` aren't counted, but clones can't be detected.
+- Other stores are never touched, such as a `FYN_CENTRAL_DIR` path, or `<fynDir>/global/_central-storage`, which global installs used before they shared the central store.
+
 ### `sync-local`
 
 ```
@@ -326,10 +351,11 @@ Layout and rules:
 
 - Root `~/.fyn/global`. Per runtime dir `<root>/v<node major>` (`bun<major>` on Bun) with `packages/<gN>/`, `bin/`, and `installed.json`. `<root>/bin` is a symlink to the current runtime's `bin`.
 - Each install lives in `packages/g<N>` with its own `node_modules`. A different version gets a new `gN`. Installs take `packages/.install.lock`.
-- Installs always use `targetDir: node_modules`, `layout: normal`, `flattenTop: true`, `centralStore: true`, `lockfile: true`, `sourceMaps: false`. The central store is `<root>/_central-storage` (it sets `FYN_CENTRAL_DIR` in the process).
+- Installs always use `targetDir: node_modules`, `layout: normal`, `flattenTop: true`, `centralStore: true`, `lockfile: true`, `sourceMaps: false`. They share the projects' central store, `<fynDir>/_central-storage`.
 - A spec that looks like a package name but exists as a local path fails with `Ambiguous package spec`. Use `./name`.
 - `add`: no packages logs `No packages specified`, exit 1. A failed package logs `Failed to install <pkg>: ...` and exits 1.
 - `remove` with no name and no `--tag` logs usage and exits 1. `remove`, `link` and `update` exit 1 when they report failure.
+- `add`, `remove`, `update` and `cleanup` then remove the central store entries that replaced or removed versions leave behind, once no global package's lockfile lists them and no install used them for 7 days. Entries not yet that old are listed in `<root>/dropped-packages.json` for a later command. A failure there only warns.
 - `cleanup` logs `Nothing to clean up` or `Cleaned up N version(s)`.
 
 ## Global options
@@ -550,7 +576,7 @@ Mutation guard: if a package's install scripts change its files, fyn compares a 
 
 `--hardlink` precedence: command line or rc, then `FYN_HARDLINK`, then the value saved in `.fyn.json`, then on. The choice is saved.
 
-Global installs always use `<global root>/_central-storage`.
+Global installs use the same store as projects, by rules 2 and 3.
 
 ## Lockfile
 

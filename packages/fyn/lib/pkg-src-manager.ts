@@ -9,6 +9,7 @@
 
 import Promise from "aveazul";
 import { loadCacache, refreshCacheEntry, getCacheInfoWithRefreshTime, getContentPath } from "./cacache-util";
+import { touchEntry } from "./prune-cache";
 import {
   parseTrimmed,
   readTrimmedPackument,
@@ -1557,7 +1558,10 @@ class PkgSrcManager {
         const content = await Promise.resolve(loadCacache())
           .then(cacache => cacache.get.hasContent(this._cacheDir, integrity))
           .catch(() => false);
-        if (content) return this.getCentralPackage(integrity, pkgInfo);
+        if (content) {
+          await touchEntry(getContentPath(this._cacheDir, content.sri), content.stat.mtimeMs);
+          return this.getCentralPackage(integrity, pkgInfo);
+        }
         return fetchRemote(false);
       });
 

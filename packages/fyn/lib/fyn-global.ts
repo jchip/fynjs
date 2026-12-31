@@ -4,6 +4,8 @@ import Fs from "./util/file-ops";
 import Fyn from "./fyn";
 import PkgInstaller from "./pkg-installer";
 import PkgBinLinker from "./pkg-bin-linker";
+import { formatBytes, globalPackageIds, pruneDropped } from "./prune-cache";
+import fynConfig from "./fyn-config";
 import logger from "./logger";
 import fynTil from "./util/fyntil";
 import lockfile from "lockfile";
@@ -222,6 +224,9 @@ class FynGlobal {
   /** Cached shared bin linker for the global bin directory */
   private _binLinker?: InstanceType<typeof PkgBinLinker>;
 
+  /** store ids of packages this updated or removed, for pruneStore */
+  private _droppedIds = new Set<string>();
+
   /**
    * Create a FynGlobal instance
    */
@@ -255,7 +260,6 @@ class FynGlobal {
    * @returns Configured Fyn instance
    */
   _createFyn(cwd: string, fynlocal: boolean, initCwd?: string): Fyn {
-    process.env.FYN_CENTRAL_DIR = Path.join(this.globalRoot, "_central-storage");
     // Start from the full set of CLI/rc options so any fyn flag the user passed
     // (e.g. --refresh-meta) propagates, then force the settings that define a
     // global install. Overrides win over whatever was in fynOpts.
@@ -1024,6 +1028,7 @@ class FynGlobal {
 
     // Remove directory
     const pkgDir = Path.join(this.packagesDir, versionInfo.dir);
+    await this._noteDropped(pkgDir);
     await Fs.$.rimraf(pkgDir);
 
     // Remove from registry
@@ -1411,6 +1416,8 @@ class FynGlobal {
 
     const fyn = this._createFyn(pkgDir, targetVersion.local);
 
+    await this._noteDropped(pkgDir);
+
     // Remove old fyn-lock and the installed lock copy to force fresh resolution
     for (const lockPath of [Path.join(pkgDir, "fyn-lock.yaml"), fyn.getInstalledLockFile()]) {
       try {
@@ -1539,6 +1546,32 @@ class FynGlobal {
     }
 
     return totalRemoved;
+  }
+
+  /**
+   * Remove store entries that the packages this updated or removed left behind. A failure only
+   * warns, since the command it runs after has succeeded.
+   */
+  async pruneStore(): Promise<void> {
+    try {
+      const storeDir = Path.join(fynConfig(this.options.fynOpts).fynDir, "_central-storage");
+      const { removed, removedBytes } = await pruneDropped(this.globalRoot, storeDir, this._droppedIds);
+      this._droppedIds.clear();
+      if (removed > 0) {
+        logger.info(`Removed ${removed} unused package(s) from the central store, up to ${formatBytes(removedBytes)}`);
+      }
+    } catch (err) {
+      logger.warn(`Failed to clean up the central store: ${(err as Error).message}`);
+    }
+  }
+
+  /** Note the store entries a package dir lists, before it's updated or removed */
+  async _noteDropped(pkgDir: string): Promise<void> {
+    try {
+      for (const id of await globalPackageIds(pkgDir)) this._droppedIds.add(id);
+    } catch (err) {
+      logger.debug(`can't read lockfile of ${pkgDir}: ${(err as Error).message}`);
+    }
   }
 
   /**

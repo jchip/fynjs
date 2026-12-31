@@ -466,6 +466,23 @@ class Fyn {
     return this._options.layout === "normal";
   }
 
+  /** The fynpo monorepo's central store. Only call this when `isFynpo`. */
+  async getFynpoCentralDir(): Promise<string> {
+    const { config, dir } = this._fynpo!;
+    if (config!.centralDir) {
+      return config!.centralDir;
+    }
+    // when the monorepo is a git worktree, share the central store from the
+    // main worktree instead of duplicating a .fynpo store per worktree
+    const storeBaseDir = await fynTil.resolveGitMainWorktreeDir(dir!);
+    if (storeBaseDir !== dir) {
+      logger.info(
+        `fynpo monorepo is a git worktree; sharing central store from main worktree ${storeBaseDir}`
+      );
+    }
+    return Path.join(storeBaseDir, ".fynpo", "_store");
+  }
+
   async _initCentralStore(): Promise<FynCentral | false> {
     const options = this._options;
     let centralDir: string | undefined;
@@ -493,18 +510,7 @@ class Fyn {
       centralDir = Path.join(this.fynDir, "_central-storage");
       logger.debug(`Enabling central store by default using dir ${centralDir}`);
     } else {
-      centralDir = this._fynpo.config.centralDir;
-      if (!centralDir) {
-        // when the monorepo is a git worktree, share the central store from the
-        // main worktree instead of duplicating a .fynpo store per worktree
-        const storeBaseDir = await fynTil.resolveGitMainWorktreeDir(this._fynpo.dir!);
-        if (storeBaseDir !== this._fynpo.dir) {
-          logger.info(
-            `fynpo monorepo is a git worktree; sharing central store from main worktree ${storeBaseDir}`
-          );
-        }
-        centralDir = Path.join(storeBaseDir, ".fynpo", "_store");
-      }
+      centralDir = await this.getFynpoCentralDir();
       logger.info(`Enabling central store by fynpo monorepo using dir ${centralDir}`);
     }
 

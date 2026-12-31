@@ -820,6 +820,24 @@ const commands: Record<string, CommandSpec> = {
       }
     }
   },
+  "prune-cache": {
+    desc: "Remove packages not used recently from fyn's caches",
+    usage: "$0 $1 [--older-than <days>] [--dry-run]",
+    exec: async (cmd: CommandNode) => {
+      return new FynCli(await pickOptions(cmd)).pruneCache(cmd.jsonMeta);
+    },
+    options: {
+      "older-than": {
+        args: "<days string>",
+        desc: "Remove entries not used for this many days, such as 30 or 30d",
+        argDefault: "30d"
+      },
+      "dry-run": {
+        args: "<flag boolean>",
+        desc: "Show what would be removed, without removing it"
+      }
+    }
+  },
   "sync-local": {
     desc: "Refresh locally linked package files",
     alias: "sl",
@@ -867,6 +885,7 @@ const commands: Record<string, CommandSpec> = {
               fynTil.exit(1);
             }
           }
+          await fynGlobal.pruneStore();
         }
       },
 
@@ -896,6 +915,7 @@ const commands: Record<string, CommandSpec> = {
           if (!removed) {
             fynTil.exit(1);
           }
+          await fynGlobal.pruneStore();
         }
       },
 
@@ -959,6 +979,7 @@ const commands: Record<string, CommandSpec> = {
           if (!updated) {
             fynTil.exit(1);
           }
+          await fynGlobal.pruneStore();
         }
       },
 
@@ -996,6 +1017,7 @@ const commands: Record<string, CommandSpec> = {
           } else {
             logger.info(`Cleaned up ${removed} version${removed > 1 ? "s" : ""}`);
           }
+          await fynGlobal.pruneStore();
         }
       },
 
