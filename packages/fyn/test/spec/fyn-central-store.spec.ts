@@ -3,6 +3,7 @@ import Fs from "fs";
 import Os from "os";
 import Path from "path";
 import ssri from "ssri";
+import { Readable } from "node:stream";
 import * as Tar from "tar";
 import FynCentral from "../../lib/fyn-central";
 import FileOps from "../../lib/util/file-ops";
@@ -57,7 +58,7 @@ describe.each([
       Fs.writeFileSync(Path.join(src, "package", file), text);
       Fs.utimesSync(Path.join(src, "package", file), npmTime, npmTime);
     }
-    return Tar.c({ gzip: true, cwd: src, ...opts }, ["package"]) as unknown as NodeJS.ReadableStream;
+    return Readable.from(Tar.createSync({ gzip: true, cwd: src, ...opts }, ["package"]));
   };
   const siblings = () => Fs.readdirSync(Path.dirname(contentPath)).sort();
   const base = () => Path.basename(contentPath);

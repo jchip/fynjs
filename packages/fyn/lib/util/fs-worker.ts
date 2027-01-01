@@ -158,7 +158,7 @@ export function untarFileSync(job: UntarJob): UntarTree {
     Fs.mkdirSync(job.targetDir, { recursive: true });
   }
   const { onentry, result } = treeCollector(job.strip);
-  new Tar.UnpackSync({ cwd: job.targetDir, strip: job.strip, strict: true, onReadEntry: onentry }).end(data);
+  Tar.extractSync({ input: data, cwd: job.targetDir, strip: job.strip, strict: true, onEntry: onentry });
   return result;
 }
 

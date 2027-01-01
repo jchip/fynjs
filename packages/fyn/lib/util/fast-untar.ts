@@ -6,10 +6,11 @@
  * that, so this gunzips the whole tarball and writes each file with four sync calls. It's about
  * 2.5x less CPU than node-tar's sync unpack, with the same files, modes and mtimes.
  *
- * It parses headers the way node-tar 7 does, and calls `onentry` with the same path, type, size,
+ * It parses headers the way node-tar does, and calls `onentry` with the same path, type, size,
  * mtime and checksum, so the central store's tree matches. Anything outside the plain case
- * throws, and the caller untars that package with node-tar: links, global pax headers, large
- * numbers, bad checksums, paths with `..`, Windows, and running as root (node-tar then chowns).
+ * throws, and the caller untars that package with node-tar: links, global pax headers, more than
+ * one extended header on an entry, large numbers, bad checksums, paths with `..`, Windows, and
+ * running as root (node-tar then chowns).
  */
 
 import Fs from "node:fs";
@@ -36,7 +37,7 @@ interface Extended {
   mode?: number;
 }
 
-const parsePax = (str: string, ex: Extended | undefined): Extended => {
+const parsePax = (str: string): Extended => {
   const set: Extended = {};
   for (let line of str.replace(/\n$/, "").split("\n")) {
     const n = parseInt(line, 10);
@@ -52,7 +53,7 @@ const parsePax = (str: string, ex: Extended | undefined): Extended => {
     else if (k === "mode") set.mode = +v;
     else if (k === "type" || k === "linkpath") throw new Unsupported(`pax ${k}`);
   }
-  return Object.assign({}, ex, set);
+  return set;
 };
 
 const TYPES: Record<string, string> = { "0": "File", "5": "Directory", "7": "ContiguousFile" };
@@ -104,12 +105,14 @@ export function fastUntar(data: Buffer, cwd: string, strip: number, onentry: (en
 
     if (!normalFs) {
       if (t !== "x" && t !== "L") throw new Unsupported(`type ${t}`);
+      // tar programs disagree on which name wins, so node-tar rejects some of these
+      if (ex) throw new Unsupported("multiple extended headers");
       if (size > MAX_META || body + size > buf.length) throw new Unsupported("meta");
       const meta = buf.toString("utf8", body, body + size);
       if (t === "x") {
-        ex = parsePax(meta, ex);
+        ex = parsePax(meta);
       } else {
-        ex = Object.assign({}, ex, { path: meta.replace(/\0.*/s, "") });
+        ex = { path: meta.replace(/\0.*/s, "") };
       }
       off = body + Math.ceil(size / 512) * 512;
       continue;

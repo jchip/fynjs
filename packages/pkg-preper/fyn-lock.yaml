@@ -5,7 +5,7 @@ $pkg:
  dep:
   cacache: ^21.0.0
   npm-packlist: ../../_w/npm-packlist
-  tar: ^7.5.22
+  tar: ^8.2.4
  dev:
   '@types/cacache': ^20.0.1
   '@types/node': ^26.4.1
@@ -56,15 +56,6 @@ $pkg:
  1.0.2:
   $: sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==
   _: 'https://registry.npmjs.org/@bcoe/v8-coverage/-/v8-coverage-1.0.2.tgz'
-'@isaacs/fs-minipass':
- _latest: 4.0.1
- _:
-  ^4.0.0: 4.0.1
- 4.0.1:
-  $: sha512-wgm9Ehl2jpeqP3zw/7mo3kRHFp5MEDhqAdwy1fTGkHAwnkGOVsgpvQhL8B5n1qlb01jV3n/bI0ZfZp5lWA1k4w==
-  _: 'https://registry.npmjs.org/@isaacs/fs-minipass/-/fs-minipass-4.0.1.tgz'
-  dependencies:
-   minipass: ^7.0.4
 '@jridgewell/resolve-uri':
  _latest: 3.1.2
  _:
@@ -666,13 +657,6 @@ chai:
  6.2.2:
   $: sha512-NUPRluOfOiTKBKvWPtSD4PhFvWCqOi0BGStNWs57X9js7XGTprSmFoz5F0tWhR4WPjNeR9jXqdC7/UpSJTnlRg==
   _: 'https://registry.npmjs.org/chai/-/chai-6.2.2.tgz'
-chownr:
- _latest: 3.0.0
- _:
-  ^3.0.0: 3.0.0
- 3.0.0:
-  $: sha512-+IxzY9BZOQd/XuYPRmrvEVjF/nqj5kgT4kEq7VofrDoM1MxoRjEWkrCC3EtLi59TVawxTAn+orJwFQcrqEN1+g==
-  _: 'https://registry.npmjs.org/chownr/-/chownr-3.0.0.tgz'
 detect-libc:
  _latest: 2.1.2
  _:
@@ -965,7 +949,7 @@ minimatch:
 minipass:
  _latest: 7.1.3
  _:
-  '*,^7.0.3,^7.0.4,^7.1.2,^7.1.3': 7.1.3
+  '*,^7.0.3,^7.1.2,^7.1.3': 7.1.3
   ^3.0.0: 3.3.6
  7.1.3:
   $: sha512-tEBHqDnIoM/1rXME1zgka9g6Q2lcoCkxHLuc7ODJ5BxbP5d4c2Z5cGgtXAku59200Cx7diuHTOYfSBD8n6mm8A==
@@ -1002,15 +986,6 @@ minipass-pipeline:
   _: 'https://registry.npmjs.org/minipass-pipeline/-/minipass-pipeline-1.2.4.tgz'
   dependencies:
    minipass: ^3.0.0
-minizlib:
- _latest: 3.1.0
- _:
-  ^3.1.0: 3.1.0
- 3.1.0:
-  $: sha512-KZxYo1BUkWD2TVFLr0MQoM8vUUigWD3LlD83a/75BqC+4qE0Hb1Vo5v1FgcfaNXvfXzr+5EhQ6ing/CaBijTlw==
-  _: 'https://registry.npmjs.org/minizlib/-/minizlib-3.1.0.tgz'
-  dependencies:
-   minipass: ^7.1.2
 nanoid:
  _latest: 6.0.1
  _:
@@ -1203,19 +1178,13 @@ std-env:
   $: sha512-oCUKSupKTHX53EyjDtuZQ64pjLJ6yYCtpmEw0goYxtjG9KpbRe8KAsl2tBUGU9DyMcJ0RwJ8GqJAFzMXcXW1Rw==
   _: 'https://registry.npmjs.org/std-env/-/std-env-4.2.0.tgz'
 tar:
- _latest: 7.5.22
+ _latest: 8.2.4
  _:
-  ^7.5.22: 7.5.22
- 7.5.22:
+  ^8.2.4: 8.2.4
+ 8.2.4:
   top: 1
-  $: sha512-MFO/QzvtAOmJbkhOaCTvbGcFN9L9b+JunIsDwaKljSOdcLMea3NJ1k9Usz/rjdfSXTq4dfzfeS7W4p4YOAAHeA==
-  _: 'https://registry.npmjs.org/tar/-/tar-7.5.22.tgz'
-  dependencies:
-   '@isaacs/fs-minipass': ^4.0.0
-   chownr: ^3.0.0
-   minipass: ^7.1.2
-   minizlib: ^3.1.0
-   yallist: ^5.0.0
+  $: sha512-AuMVS/ogNu+hQOm99w0Xp5ploZmO7EbPxXEV7hwy3E5IWj5eRdoO8CaXRdHHhascsTVN7DcGrVTb/YWpOajjiw==
+  _: 'https://registry.npmjs.org/tar/-/tar-8.2.4.tgz'
 tinybench:
  _latest: 6.1.6
  _:
@@ -1372,10 +1341,6 @@ yallist:
  _latest: 5.0.0
  _:
   ^4.0.0: 4.0.0
-  ^5.0.0: 5.0.0
- 5.0.0:
-  $: sha512-YgvUTfwqyc7UXVMrB+SImsVYSmTS8X/tSrtdNZMImM+n7+QTriRXyXim0mBrTXNeqzVF0KWGgHPeiyViFFrNDw==
-  _: 'https://registry.npmjs.org/yallist/-/yallist-5.0.0.tgz'
  4.0.0:
   $: sha512-3wdGidZyq5PB084XLES5TpOSRA3wjXAlIWMhum2kRcv/41Sn2emQ0dycQW4uZXLejwKvg6EsvbdlVL+FYEct7A==
   _: 'https://registry.npmjs.org/yallist/-/yallist-4.0.0.tgz'

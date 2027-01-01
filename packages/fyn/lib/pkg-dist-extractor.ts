@@ -15,7 +15,7 @@ import type { PkgVersionInfo, InstalledPkgJson } from "./types";
 import { POOL_SIZE } from "./util/fs-worker-pool";
 import type { PlacedPkgJson } from "./util/place-files";
 
-const { retry, missPipe } = fyntil;
+const { retry } = fyntil;
 
 /** The slice of a `PkgVersionInfo` that extraction reads and writes */
 type ExtractPkg = Pick<PkgVersionInfo, "name" | "version" | "promoted" | "extracted">;
@@ -213,12 +213,7 @@ class PkgDistExtractor {
         act = "extract";
         retrieve = async () => {
           await this._fyn.createPkgOutDir(fullOutDir);
-          const untarStream = Tar.x({
-            strip: 1,
-            strict: true,
-            C: fullOutDir
-          });
-          return missPipe(result, untarStream);
+          await Tar.extract({ input: result, cwd: fullOutDir, strip: 1, strict: true });
         };
       }
 

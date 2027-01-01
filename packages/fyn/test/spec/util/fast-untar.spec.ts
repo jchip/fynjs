@@ -54,12 +54,13 @@ describe("fast-untar", () => {
 
   const nodeTarExtract = (tgz: string, dir: string) => {
     const c = treeCollector(1);
-    return new Promise<typeof c.result>((resolve, reject) => {
-      Fs.createReadStream(tgz)
-        .pipe(Tar.x({ strip: 1, strict: true, C: dir, onentry: c.onentry } as any))
-        .on("finish", () => resolve(c.result))
-        .on("error", reject);
-    });
+    return Tar.extract({
+      input: Fs.createReadStream(tgz),
+      cwd: dir,
+      strip: 1,
+      strict: true,
+      onEntry: c.onentry
+    }).then(() => c.result);
   };
 
   const expectSame = (tgz: string) => {
@@ -82,7 +83,7 @@ describe("fast-untar", () => {
     Fs.mkdirSync(pkg, { recursive: true });
     setup(pkg);
     const file = Path.join(tmp, "out.tgz");
-    Tar.c({ gzip: true, cwd: src, portable: true, sync: true, file }, ["package"]);
+    Tar.createSync({ gzip: true, cwd: src, portable: true, file }, ["package"]);
     return file;
   };
 
@@ -186,6 +187,36 @@ describe("fast-untar", () => {
     // node-tar strict rejects '..' too
     expect(() => untarFileSync({ file, integrity, targetDir, strip: 1 })).toThrow();
     expect(Fs.existsSync(Path.join(tmp, "evil.txt"))).toBe(false);
+  });
+
+  // tar programs disagree on which name wins, so an archive can hide a file from a scanner
+  it("rejects an entry named by both a pax header and a GNU long name", () => {
+    const block = (path: string, type: string, body: string) => {
+      const header = new Tar.Header({ path, type: "File", size: body.length, mode: 0o644, mtime: new Date(0) });
+      header.encode();
+      const buf = Buffer.concat([header.block!, Buffer.alloc(512)]);
+      buf.write(type, 156);
+      buf.write(body, 512);
+      // the checksum is the sum of the header's bytes, with its own field as spaces
+      buf.fill(" ", 148, 156);
+      const sum = buf.subarray(0, 512).reduce((total, byte) => total + byte, 0);
+      buf.write(`${sum.toString(8).padStart(6, "0")}\0 `, 148);
+      return buf;
+    };
+    const pax = block("PaxHeader/a", "x", "20 path=package/pax\n");
+    const long = block("././@LongLink", "L", "package/long\0");
+    const file = block("package/a", "0", "a");
+    const targetDir = Path.join(tmp, "target");
+    let chain: any = verify();
+    for (const headers of [[pax, long], [long, pax]]) {
+      const data = Zlib.gzipSync(Buffer.concat([...headers, file, Buffer.alloc(1024)]));
+      const integrity = ssri.fromData(data, { algorithms: ["sha512"] }).toString();
+      chain = chain
+        .expectError.step(() => untarFileSync({ data, integrity, targetDir, strip: 1 }))
+        .step((err: any) => expect(err.code).toBe("TAR_BAD_ARCHIVE"))
+        .step(() => expect(Fs.readdirSync(targetDir)).toEqual([]));
+    }
+    return chain;
   });
 
   // @rollup/plugin-commonjs@25.0.8 lists dist/cjs/index.js as both package/./dist/... and package/dist/...

@@ -101,7 +101,7 @@ describe("PkgPreper integration", () => {
         expect(Fs.existsSync(target)).toBe(true);
         return tar.list({
           file: target,
-          onReadEntry: (entry) => {
+          onEntry: (entry) => {
             entries.push(entry.path);
           },
         });

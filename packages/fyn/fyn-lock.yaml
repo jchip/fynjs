@@ -36,7 +36,7 @@ $pkg:
   source-map: ^0.8.0
   ssri: ^14.0.0
   strip-bom: ^5.0.0
-  tar: ^7.5.22
+  tar: ^8.2.4
   visual-exec: ../visual-exec
   visual-logger: ../visual-logger
   xaa: ../xaa
@@ -2425,7 +2425,7 @@ pkg-preper:
   dependencies:
    cacache: ^21.0.0
    npm-packlist: ^11.3.0
-   tar: ^7.5.22
+   tar: ^8.2.4
 postcss:
  _latest: 8.5.28
  _:
@@ -2811,11 +2811,15 @@ tagged-tag:
   $: sha512-yEFYrVhod+hdNyx7g5Bnkkb0G6si8HJurOoOEgC8B/O0uXLHlaey/65KRv6cuWBNhBgHKAROVpc7QyYqE5gFng==
   _: 'https://registry.npmjs.org/tagged-tag/-/tagged-tag-1.0.0.tgz'
 tar:
- _latest: 7.5.22
+ _latest: 8.2.4
  _:
-  '^7.4.3,^7.5.22,^7.5.4': 7.5.22
- 7.5.22:
+  '^7.4.3,^7.5.4': 7.5.22
+  ^8.2.4: 8.2.4
+ 8.2.4:
   top: 1
+  $: sha512-AuMVS/ogNu+hQOm99w0Xp5ploZmO7EbPxXEV7hwy3E5IWj5eRdoO8CaXRdHHhascsTVN7DcGrVTb/YWpOajjiw==
+  _: 'https://registry.npmjs.org/tar/-/tar-8.2.4.tgz'
+ 7.5.22:
   $: sha512-MFO/QzvtAOmJbkhOaCTvbGcFN9L9b+JunIsDwaKljSOdcLMea3NJ1k9Usz/rjdfSXTq4dfzfeS7W4p4YOAAHeA==
   _: 'https://registry.npmjs.org/tar/-/tar-7.5.22.tgz'
   dependencies:

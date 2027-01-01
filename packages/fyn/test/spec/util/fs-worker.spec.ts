@@ -20,8 +20,7 @@ describe("fs-worker untarFileSync with in-memory data", () => {
     Fs.mkdirSync(Path.join(src, "package", "lib"), { recursive: true });
     Fs.writeFileSync(Path.join(src, "package", "package.json"), '{"name":"x"}');
     Fs.writeFileSync(Path.join(src, "package", "lib", "a.js"), "module.exports = 1;\n");
-    const chunks: Buffer[] = [];
-    for await (const c of Tar.c({ cwd: src, portable: true }, ["package"])) chunks.push(c as Buffer);
+    const chunks = [...Tar.createSync({ cwd: src, portable: true }, ["package"])];
     // a plain Uint8Array, as it arrives from another thread
     data = new Uint8Array(Zlib.gzipSync(Buffer.concat(chunks)));
     integrity = ssri.fromData(data).toString();

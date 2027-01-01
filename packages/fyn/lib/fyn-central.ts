@@ -3,7 +3,6 @@ import Path from "path";
 import Fs from "./util/file-ops";
 import ssri from "ssri";
 import * as Tar from "tar";
-import fyntil from "./util/fyntil";
 import { cloneFile, copyFile, linkFile } from "./util/hard-link-dir";
 import { loadReflinkCloneDir, loadReflinkCloneFiles, type CloneDir } from "./util/reflink";
 import logger from "./logger";
@@ -24,8 +23,6 @@ import type { TarSource } from "./util/fs-worker";
 import { STALE_MS, uniqueSuffix, shasumScan } from "./util/store-entry";
 import { NO_LINK_CODES, type PlacedPkgJson } from "./util/place-files";
 import { touchEntry } from "./prune-cache";
-
-const { missPipe } = fyntil;
 
 /** Flattened tree structure */
 interface FlattenedTree {
@@ -557,11 +554,11 @@ class FynCentral {
   }
 
   /** Extract a tarball and build its tree from the tar headers. */
-  _untarStream(tarStream: Readable, targetDir: string): Promise<UntarTree> {
+  async _untarStream(tarStream: Readable, targetDir: string): Promise<UntarTree> {
     const strip = 1;
     const { onentry, result } = treeCollector(strip);
-    const untarStream = Tar.x({ strip, strict: true, C: targetDir, onentry });
-    return missPipe(tarStream, untarStream).then(() => result);
+    await Tar.extract({ input: tarStream, cwd: targetDir, strip, strict: true, onEntry: onentry });
+    return result;
   }
 
   /**

@@ -96,7 +96,7 @@ const createTgz = () => {
             }
           })
           .then(() => {
-            return Tar.c(
+            return Tar.create(
               {
                 gzip: true,
                 file,

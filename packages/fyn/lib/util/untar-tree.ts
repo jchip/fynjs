@@ -44,7 +44,7 @@ export interface TreeEntry {
   header: { cksumValid: boolean; cksum?: number };
 }
 
-/** An `onentry` for Tar.x that builds the tree, and the result once extraction finishes */
+/** An `onEntry` for Tar.extract that builds the tree, and the result once extraction finishes */
 export function treeCollector(strip: number): {
   onentry: (entry: TreeEntry) => void;
   result: UntarTree;

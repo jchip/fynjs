@@ -67,7 +67,7 @@ class PkgPreper {
       return cacache.tmp.withTmp(this._tmpDir, { tmpPrefix: "packing" }, (tmp: string) => {
         const tmpTarget = Path.join(tmp, Path.basename(target));
 
-        const tarOpt: tar.TarOptionsWithAliasesFile = {
+        const tarOpt = {
           file: tmpTarget,
           cwd: dir,
           prefix: "package/",
