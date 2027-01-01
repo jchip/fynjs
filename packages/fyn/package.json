@@ -107,7 +107,7 @@
     "lockfile": "^1.0.4",
     "lodash-es": "^4.18.1",
     "make-fetch-happen": "^16.0.1",
-    "minimatch": "^10.2.6",
+    "minimatch": "^11.0.33",
     "@fynjs/cli-args": "^1.2.0",
     "@fynjs/fetch": "^1.0.7",
     "npm-packlist": "^11.3.0",

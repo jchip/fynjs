@@ -96,7 +96,7 @@
     "import-fresh": "^4.0.0",
     "item-queue": "^2.2.1",
     "lodash-es": "^4.18.1",
-    "minimatch": "^10.2.3",
+    "minimatch": "^11.0.33",
     "npm-packlist": "^11.3.0",
     "optional-require": "^2.1.1",
     "resolve-from": "^5.0.0",
